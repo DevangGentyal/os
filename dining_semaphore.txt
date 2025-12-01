@@ -1,0 +1,95 @@
+#include <pthread.h>
+#include <semaphore.h>
+#include <stdio.h>
+#include <unistd.h>
+
+sem_t forks[5];
+
+void* philosopher(void* num) {
+    int id = *(int*)num;
+
+    if (id % 2 == 0) {
+        sem_wait(&forks[id]);            // left fork first
+        sem_wait(&forks[(id+1)%5]);      // right fork
+    } else {
+        sem_wait(&forks[(id+1)%5]);      // right fork first
+        sem_wait(&forks[id]);            // left fork
+    }
+
+    printf("Philosopher %d is Eating\n", id);
+    sleep(1);
+
+    sem_post(&forks[id]);
+    sem_post(&forks[(id+1)%5]);
+
+    printf("Philosopher %d finished Eating\n", id);
+
+    return NULL;
+}
+
+int main() {
+    pthread_t philo[5];
+    int ids[5] = {0,1,2,3,4};
+
+    // initialize forks
+    for (int i = 0; i < 5; i++)
+        sem_init(&forks[i], 0, 1);
+
+    // create philosopher threads
+    for (int i = 0; i < 5; i++)
+        pthread_create(&philo[i], NULL, philosopher, &ids[i]);
+
+    // wait for all
+    for (int i = 0; i < 5; i++)
+        pthread_join(philo[i], NULL);
+
+    return 0;
+}
+
+
+explanation:
+---
+
+### 🍽 Dining Philosophers Problem — Short Explanation
+
+Five philosophers sit around a table.
+Between each pair of philosophers is **one fork**.
+Each philosopher needs **two forks** to eat.
+
+The challenge:
+
+* If every philosopher picks one fork at the same time →
+  **Deadlock** (everyone waits forever)
+
+Goal:
+
+* Allow philosophers to **eat and think** without:
+
+  * Deadlock
+  * Starvation (someone never gets to eat)
+
+Solution using **semaphores**:
+
+* Each fork is a **semaphore = 1**
+* A philosopher must:
+  1️⃣ `sem_wait(left_fork)`
+  2️⃣ `sem_wait(right_fork)`
+  3️⃣ Eat
+  4️⃣ `sem_post(left_fork)`
+  5️⃣ `sem_post(right_fork)`
+
+To avoid deadlock:
+
+* Change order for one philosopher (e.g., even pick right-first, odd pick left-first)
+
+---
+
+### Why is this important?
+
+It demonstrates:
+
+* **Resource allocation**
+* **Deadlock prevention**
+* **Synchronization in multi-threaded systems**
+
+

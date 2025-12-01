@@ -1,0 +1,84 @@
+#include <pthread.h>
+#include <semaphore.h>
+#include <stdio.h>
+#include <unistd.h>
+
+#define SIZE 5
+int buffer[SIZE], in = 0, out = 0;
+sem_t empty, full;
+pthread_mutex_t mutex;
+
+void* producer(void *arg) {
+    int item = 0;
+    while(1) {
+        item++;
+        sem_wait(&empty);
+        pthread_mutex_lock(&mutex);
+
+        buffer[in] = item;
+        printf("Produced: %d\n", item);
+        in = (in + 1) % SIZE;
+
+        pthread_mutex_unlock(&mutex);
+        sem_post(&full);
+        sleep(1);
+    }
+}
+
+void* consumer(void *arg) {
+    int item;
+    while(1) {
+        sem_wait(&full);
+        pthread_mutex_lock(&mutex);
+
+        item = buffer[out];
+        printf("Consumed: %d\n", item);
+        out = (out + 1) % SIZE;
+
+        pthread_mutex_unlock(&mutex);
+        sem_post(&empty);
+        sleep(2);
+    }
+}
+
+int main() {
+    pthread_t prod, cons;
+
+    sem_init(&empty, 0, SIZE);
+    sem_init(&full, 0, 0);
+    pthread_mutex_init(&mutex, NULL);
+
+    pthread_create(&prod, NULL, producer, NULL);
+    pthread_create(&cons, NULL, consumer, NULL);
+
+    pthread_join(prod, NULL);
+    pthread_join(cons, NULL);
+}
+
+explanation:
+
+
+---
+
+### **Producer–Consumer Problem (Short Explanation)**
+
+Producer–Consumer is a synchronization problem where:
+
+* **Producer** creates items and puts them in a **shared buffer**
+* **Consumer** takes items from the buffer
+
+We must ensure that:
+1️⃣ Producer does **not** add items when buffer is **full**
+2️⃣ Consumer does **not** remove items when buffer is **empty**
+3️⃣ They do **not** access the buffer at the same time
+
+So we use:
+
+* **Semaphore `empty`** → how many free slots in buffer
+* **Semaphore `full`** → how many items available
+* **Mutex** → to avoid race conditions when accessing buffer
+
+This ensures **safe communication** and **no data corruption** between threads.
+
+
+

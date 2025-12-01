@@ -1,0 +1,47 @@
+#include <stdio.h>
+
+int main() {
+    int n;
+    printf("Enter number of processes: ");
+    scanf("%d", &n);
+
+    int bt[n], rt[n], pr[n], ft[n], tat[n], wt[n];
+
+    for(int i=0; i<n; i++){
+        printf("Burst time P%d: ", i+1);
+        scanf("%d", &bt[i]);
+        printf("Priority P%d (lower = higher): ", i+1);
+        scanf("%d", &pr[i]);
+        rt[i] = bt[i];
+    }
+
+    int time = 0, completed = 0;
+    while(completed < n){
+        int highest = -1;
+        for(int i=0; i<n; i++){
+            if(rt[i] > 0){
+                if(highest == -1 || pr[i] < pr[highest])
+                    highest = i;
+            }
+        }
+
+        rt[highest]--;
+        time++;
+
+        if(rt[highest] == 0){
+            ft[highest] = time;
+            completed++;
+        }
+    }
+
+    for(int i=0; i<n; i++){
+        tat[i] = ft[i];
+        wt[i] = tat[i] - bt[i];
+    }
+
+    printf("\nP\tBT\tPr\tFT\tTAT\tWT\n");
+    for(int i=0; i<n; i++)
+        printf("P%d\t%d\t%d\t%d\t%d\t%d\n", i+1, bt[i], pr[i], ft[i], tat[i], wt[i]);
+
+    return 0;
+}

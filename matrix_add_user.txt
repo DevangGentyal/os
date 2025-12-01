@@ -1,0 +1,78 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <ucontext.h>
+
+#define MAX 10
+#define STACK_SIZE 1024*64
+
+int A[MAX][MAX], B[MAX][MAX], C[MAX][MAX];
+int row, col;
+
+typedef struct {
+    int start_row;
+    int end_row;
+} thread_data;
+
+ucontext_t uctx_main, uctx_thread1, uctx_thread2;
+
+thread_data td1, td2;
+
+void add_matrix_thread1() {
+    for (int i = td1.start_row; i < td1.end_row; i++)
+        for (int j = 0; j < col; j++)
+            C[i][j] = A[i][j] + B[i][j];
+    setcontext(&uctx_main); // Switch back to main
+}
+
+void add_matrix_thread2() {
+    for (int i = td2.start_row; i < td2.end_row; i++)
+        for (int j = 0; j < col; j++)
+            C[i][j] = A[i][j] + B[i][j];
+    setcontext(&uctx_main); // Switch back to main
+}
+
+int main() {
+    printf("Enter rows and columns: ");
+    scanf("%d %d", &row, &col);
+
+    printf("Enter matrix A:\n");
+    for (int i = 0; i < row; i++)
+        for (int j = 0; j < col; j++)
+            scanf("%d", &A[i][j]);
+
+    printf("Enter matrix B:\n");
+    for (int i = 0; i < row; i++)
+        for (int j = 0; j < col; j++)
+            scanf("%d", &B[i][j]);
+
+    td1.start_row = 0; td1.end_row = row/2;
+    td2.start_row = row/2; td2.end_row = row;
+
+    // Thread 1 context
+    char stack1[STACK_SIZE];
+    getcontext(&uctx_thread1);
+    uctx_thread1.uc_stack.ss_sp = stack1;
+    uctx_thread1.uc_stack.ss_size = sizeof(stack1);
+    uctx_thread1.uc_link = &uctx_main;
+    makecontext(&uctx_thread1, add_matrix_thread1, 0);
+
+    // Thread 2 context
+    char stack2[STACK_SIZE];
+    getcontext(&uctx_thread2);
+    uctx_thread2.uc_stack.ss_sp = stack2;
+    uctx_thread2.uc_stack.ss_size = sizeof(stack2);
+    uctx_thread2.uc_link = &uctx_main;
+    makecontext(&uctx_thread2, add_matrix_thread2, 0);
+
+    // Start threads manually (user-level scheduling)
+    swapcontext(&uctx_main, &uctx_thread1);
+    swapcontext(&uctx_main, &uctx_thread2);
+
+    printf("Resultant Matrix C:\n");
+    for (int i = 0; i < row; i++) {
+        for (int j = 0; j < col; j++)
+            printf("%d ", C[i][j]);
+        printf("\n");
+    }
+    return 0;
+}

@@ -1,0 +1,65 @@
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+int main() {
+
+    printf("Parent Process PID: %d\n\n", getpid());
+
+    // ---------------------- ZOMBIE PROCESS -----------------------
+    pid_t zombie_pid = fork();
+
+    if (zombie_pid == 0) {
+        // Child process exits immediately → becomes zombie
+        printf("Zombie Child PID: %d exiting immediately...\n", getpid());
+        return 0;
+    } 
+    else {
+        // Parent sleeps → child becomes zombie
+        sleep(3);
+        printf("Parent: Child (%d) is now zombie (check with 'ps -l')\n", zombie_pid);
+    }
+
+    // Parent waits to clear zombie
+    waitpid(zombie_pid, NULL, 0);
+    printf("Zombie child cleaned using wait()\n\n");
+
+
+    // ---------------------- ORPHAN PROCESS ------------------------
+    pid_t orphan_pid = fork();
+
+    if (orphan_pid == 0) {
+        // Child sleeps after parent finishes → becomes orphan
+        sleep(5);
+        printf("Orphan Child PID: %d, New Parent PPID: %d\n", getpid(), getppid());
+        return 0;
+    } else {
+        printf("Parent ending early → child (%d) will become orphan\n\n", orphan_pid);
+        // Parent ends BEFORE child → child becomes orphan
+        sleep(1);
+    }
+
+
+    // ----------------------- EXECVE DEMO -------------------------
+    pid_t exec_pid = fork();
+
+    if (exec_pid == 0) {
+
+        char *args[] = {"/bin/ls", "-l", NULL};
+
+        printf("Execve Child PID: %d executing 'ls -l'\n", getpid());
+
+        execve("/bin/ls", args, NULL);
+
+        // Only reached if execve fails
+        perror("execve failed");
+        return 1;
+    }
+    else {
+        waitpid(exec_pid, NULL, 0);
+        printf("\nParent: execve child finished.\n");
+    }
+
+    return 0;
+}

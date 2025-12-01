@@ -1,0 +1,64 @@
+#include <stdio.h>
+
+int main() {
+    int pages[30], frames[10], recent[10];
+    int n, f, i, j, pageFaults = 0;
+
+    printf("Enter number of pages in reference string: ");
+    scanf("%d", &n);
+
+    printf("Enter the reference string: ");
+    for (i = 0; i < n; i++)
+        scanf("%d", &pages[i]);
+
+    printf("Enter number of frames: ");
+    scanf("%d", &f);
+
+    // Initialize frames as empty
+    for (i = 0; i < f; i++) {
+        frames[i] = -1;
+        recent[i] = -1;
+    }
+
+    for (i = 0; i < n; i++) {
+        int found = 0;
+
+        // Check if page is already in frame
+        for (j = 0; j < f; j++) {
+            if (frames[j] == pages[i]) {
+                found = 1;
+                recent[j] = i; // Update recent usage
+                break;
+            }
+        }
+
+        // If not found → page fault
+        if (!found) {
+            int lruIndex = 0;
+
+            // Find LRU frame (least recent index)
+            for (j = 1; j < f; j++) {
+                if (recent[j] < recent[lruIndex])
+                    lruIndex = j;
+            }
+
+            // Replace page in LRU index
+            frames[lruIndex] = pages[i];
+            recent[lruIndex] = i;
+            pageFaults++;
+        }
+
+        // Display current frame status
+        printf("\nFrame status: ");
+        for (j = 0; j < f; j++) {
+            if (frames[j] == -1)
+                printf("- ");
+            else
+                printf("%d ", frames[j]);
+        }
+    }
+
+    printf("\n\nTotal Page Faults = %d\n", pageFaults);
+
+    return 0;
+}

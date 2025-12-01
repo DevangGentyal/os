@@ -1,0 +1,53 @@
+#include <stdio.h>
+
+int main() {
+    int pages[30], frames[10];
+    int n, f, i, j, k, pageFaults = 0;
+    int front = 0; // FIFO pointer
+
+    printf("Enter number of pages in reference string: ");
+    scanf("%d", &n);
+
+    printf("Enter the reference string: ");
+    for(i = 0; i < n; i++)
+        scanf("%d", &pages[i]);
+
+    printf("Enter number of frames: ");
+    scanf("%d", &f);
+
+    // Initialize all frames as empty
+    for(i = 0; i < f; i++)
+        frames[i] = -1;
+
+    for(i = 0; i < n; i++) {
+        int found = 0;
+
+        // Check if page is already present in frame
+        for(j = 0; j < f; j++) {
+            if(frames[j] == pages[i]) {
+                found = 1;
+                break;
+            }
+        }
+
+        // If not found → Page Fault
+        if(found == 0) {
+            frames[front] = pages[i];
+            front = (front + 1) % f; // Move FIFO pointer
+            pageFaults++;
+        }
+
+        // Display current frame status
+        printf("\nFrame status: ");
+        for(k = 0; k < f; k++) {
+            if(frames[k] == -1)
+                printf("- ");
+            else
+                printf("%d ", frames[k]);
+        }
+    }
+
+    printf("\n\nTotal Page Faults = %d\n", pageFaults);
+
+    return 0;
+}

@@ -1,0 +1,115 @@
+#include <stdio.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <unistd.h>
+
+#define CHAIRS 3
+#define TOTAL_CUSTOMERS 5
+
+sem_t customers;     // counts waiting customers
+sem_t barbers;       // barber ready to cut
+pthread_mutex_t mutex; // protects 'waiting'
+int waiting = 0;       // current waiting customers
+
+void* barber(void* arg) {
+    while(1) {
+        sem_wait(&customers);     // wait for a customer
+        pthread_mutex_lock(&mutex);
+        waiting--;                // one customer will be served
+        sem_post(&barbers);       // signal barber is ready
+        pthread_mutex_unlock(&mutex);
+
+        printf("Barber is cutting hair\n");
+        sleep(2); // haircut takes time
+    }
+}
+
+void* customer(void* arg) {
+    int id = *(int*)arg;
+
+    pthread_mutex_lock(&mutex);
+    if(waiting < CHAIRS) {
+        waiting++;
+        printf("Customer %d sits. Waiting: %d\n", id, waiting);
+        sem_post(&customers); // notify barber
+        pthread_mutex_unlock(&mutex);
+
+        sem_wait(&barbers);   // wait for barber to be ready
+        printf("Customer %d is getting haircut\n", id);
+    } else {
+        printf("Customer %d leaves (no free chair)\n", id);
+        pthread_mutex_unlock(&mutex);
+    }
+    sleep(1); // simulate time before next customer
+}
+
+int main() {
+    pthread_t b, c[TOTAL_CUSTOMERS];
+    int ids[TOTAL_CUSTOMERS];
+
+    sem_init(&customers, 0, 0);
+    sem_init(&barbers, 0, 0);
+    pthread_mutex_init(&mutex, NULL);
+
+    pthread_create(&b, NULL, barber, NULL);
+
+    for(int i = 0; i < TOTAL_CUSTOMERS; i++) {
+        ids[i] = i + 1;
+        pthread_create(&c[i], NULL, customer, &ids[i]);
+        sleep(1); // stagger customer arrivals
+    }
+
+    for(int i = 0; i < TOTAL_CUSTOMERS; i++)
+        pthread_join(c[i], NULL);
+
+    // Barber thread runs infinitely; terminate manually if needed
+    pthread_cancel(b);
+
+    return 0;
+}
+
+explanation:
+
+
+### 💈 Sleeping Barber Problem — Short Explanation
+
+**Scenario:**
+
+* A barber shop has:
+
+  * **1 barber**
+  * **1 barber chair**
+  * **N waiting chairs** for customers
+
+**Behavior:**
+
+* Barber sleeps if **no customers**
+* Customer:
+
+  * If barber is free → gets haircut immediately
+  * If barber is busy but waiting chairs available → waits
+  * If no waiting chair → leaves
+
+**Problem:**
+
+* Coordinate barber and multiple customers **without race conditions**
+
+**Solution using semaphores:**
+
+* `customers` → counts waiting customers
+* `barbers` → signals barber availability
+* `mutex` → protects access to `waiting` count
+
+**Flow:**
+1️⃣ Customer arrives → sits or leaves
+2️⃣ Signal barber if waiting
+3️⃣ Barber wakes up → cuts hair → signals customer
+
+---
+
+### Why it’s important
+
+* Demonstrates **thread synchronization**
+* Shows **coordination of producer/consumer type scenario**
+* Teaches **use of semaphores for signaling and mutual exclusion**
+

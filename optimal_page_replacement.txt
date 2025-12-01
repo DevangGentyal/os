@@ -1,0 +1,80 @@
+#include <stdio.h>
+
+int main() {
+    int pages[30], frames[10];
+    int n, f, i, j, k, pageFaults = 0;
+
+    printf("Enter number of pages in reference string: ");
+    scanf("%d", &n);
+
+    printf("Enter the reference string: ");
+    for (i = 0; i < n; i++)
+        scanf("%d", &pages[i]);
+
+    printf("Enter number of frames: ");
+    scanf("%d", &f);
+
+    for (i = 0; i < f; i++)
+        frames[i] = -1;
+
+    for (i = 0; i < n; i++) {
+        int found = 0;
+
+        // Check if page already exists
+        for (j = 0; j < f; j++) {
+            if (frames[j] == pages[i]) {
+                found = 1;
+                break;
+            }
+        }
+
+        // If page not found → replacement needed
+        if (!found) {
+            int replaceIndex = -1, farthest = i + 1;
+
+            // Find a frame that will not be used soon
+            for (j = 0; j < f; j++) {
+                int k;
+                for (k = i + 1; k < n; k++) {
+                    if (frames[j] == pages[k]) {
+                        break;
+                    }
+                }
+                if (k == n) {
+                    replaceIndex = j; // Page not used again — best replacement
+                    break;
+                }
+                if (k > farthest) {
+                    farthest = k;
+                    replaceIndex = j;
+                }
+            }
+
+            // If all frames empty at start
+            if (replaceIndex == -1) {
+                for (j = 0; j < f; j++) {
+                    if (frames[j] == -1) {
+                        replaceIndex = j;
+                        break;
+                    }
+                }
+            }
+
+            frames[replaceIndex] = pages[i];
+            pageFaults++;
+        }
+
+        // Display current frame status
+        printf("\nFrame status: ");
+        for (j = 0; j < f; j++) {
+            if (frames[j] == -1)
+                printf("- ");
+            else
+                printf("%d ", frames[j]);
+        }
+    }
+
+    printf("\n\nTotal Page Faults = %d\n", pageFaults);
+
+    return 0;
+}

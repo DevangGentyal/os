@@ -1,0 +1,66 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <ucontext.h>
+
+#define MAX 10
+#define STACK_SIZE 1024*64
+#define NUM_THREADS 2
+
+int A[MAX][MAX], B[MAX][MAX];
+int row, col;
+
+typedef struct {
+    int start_row;
+    int end_row;
+} thread_data;
+
+ucontext_t uctx_main, uctx_threads[NUM_THREADS];
+thread_data td[NUM_THREADS];
+char stacks[NUM_THREADS][STACK_SIZE];
+
+// Function for each thread to compute transpose
+void transpose_thread(int thread_id) {
+    for (int i = td[thread_id].start_row; i < td[thread_id].end_row; i++)
+        for (int j = 0; j < col; j++)
+            B[j][i] = A[i][j];  // Transpose
+
+    setcontext(&uctx_main);  // Return to main context
+}
+
+int main() {
+    printf("Enter number of rows and columns: ");
+    scanf("%d %d", &row, &col);
+
+    printf("Enter matrix A:\n");
+    for (int i = 0; i < row; i++)
+        for (int j = 0; j < col; j++)
+            scanf("%d", &A[i][j]);
+
+    // Divide work among threads
+    int rows_per_thread = row / NUM_THREADS;
+    for (int i = 0; i < NUM_THREADS; i++) {
+        td[i].start_row = i * rows_per_thread;
+        td[i].end_row = (i == NUM_THREADS - 1) ? row : (i + 1) * rows_per_thread;
+
+        // Initialize thread context
+        getcontext(&uctx_threads[i]);
+        uctx_threads[i].uc_stack.ss_sp = stacks[i];
+        uctx_threads[i].uc_stack.ss_size = sizeof(stacks[i]);
+        uctx_threads[i].uc_link = &uctx_main;  // Return to main after finishing
+        makecontext(&uctx_threads[i], (void(*)())transpose_thread, 1, i);
+    }
+
+    // Run threads manually (user-level scheduling)
+    for (int i = 0; i < NUM_THREADS; i++)
+        swapcontext(&uctx_main, &uctx_threads[i]);
+
+    // Print transpose
+    printf("Transpose of Matrix A:\n");
+    for (int i = 0; i < col; i++) {
+        for (int j = 0; j < row; j++)
+            printf("%d ", B[i][j]);
+        printf("\n");
+    }
+
+    return 0;
+}

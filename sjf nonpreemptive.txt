@@ -1,0 +1,38 @@
+#include <stdio.h>
+
+int main() {
+    int n;
+    printf("Enter number of processes: ");
+    scanf("%d", &n);
+
+    int bt[n], p[n], ft[n], tat[n], wt[n];
+    for(int i=0; i<n; i++){
+        p[i] = i+1;
+        printf("Burst time P%d: ", i+1);
+        scanf("%d", &bt[i]);
+    }
+
+    // Sort by burst time
+    for(int i=0; i<n-1; i++){
+        for(int j=i+1; j<n; j++){
+            if(bt[j] < bt[i]){
+                int t = bt[i]; bt[i] = bt[j]; bt[j] = t;
+                t = p[i]; p[i] = p[j]; p[j] = t;
+            }
+        }
+    }
+
+    int time = 0;
+    for(int i=0; i<n; i++){
+        time += bt[i];
+        ft[i] = time;
+        tat[i] = ft[i];
+        wt[i] = tat[i] - bt[i];
+    }
+
+    printf("\nP\tBT\tFT\tTAT\tWT\n");
+    for(int i=0; i<n; i++)
+        printf("P%d\t%d\t%d\t%d\t%d\n", p[i], bt[i], ft[i], tat[i], wt[i]);
+
+    return 0;
+}
